@@ -7,8 +7,8 @@ namespace HRLeaveManagement.BlazorUI.Models.LeaveRequests
     {
         public int Id { get; set; }
 
-        public LeaveTypeVM LeaveType { get; set; }
-        public EmployeeVM Employee { get; set; }
+        public LeaveTypeVM LeaveType { get; set; } = new LeaveTypeVM();
+        public EmployeeVM Employee { get; set; } = new EmployeeVM();
         public int LeaveTypeId { get; set; }
 
         [Display(Name = "Start Date")]

@@ -9,5 +9,6 @@ namespace HRLeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLeav
 {
     public class GetLeaveRequestsQuery : IRequest<List<LeaveRequestDto>>
     {
+        public bool OnlyMyRequests { get; set; }
     }
 }

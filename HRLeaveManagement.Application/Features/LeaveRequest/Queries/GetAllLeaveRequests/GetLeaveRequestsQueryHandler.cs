@@ -1,13 +1,8 @@
 ﻿using AutoMapper;
+using HRLeaveManagement.Application.Contracts.Identity;
 using HRLeaveManagement.Application.Contracts.Logging;
 using HRLeaveManagement.Application.Contracts.Presistence;
-using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveypes;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRLeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLeaveRequests
 {
@@ -16,26 +11,44 @@ namespace HRLeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLeav
         private readonly IMapper _mapper;
         private readonly IAppLogger<GetLeaveRequestsQueryHandler> _logger;
         private readonly ILeaveRequestRepository _leaveRequestRepository;
-        public GetLeaveRequestsQueryHandler(IMapper mapper,IAppLogger<GetLeaveRequestsQueryHandler> logger,ILeaveRequestRepository leaveRequestRepository)
+        private readonly IUserService _userService;
+        public GetLeaveRequestsQueryHandler(IMapper mapper,IAppLogger<GetLeaveRequestsQueryHandler> logger,ILeaveRequestRepository leaveRequestRepository, IUserService userService)
         {
             this._mapper = mapper;
             this._logger = logger;
             this._leaveRequestRepository = leaveRequestRepository;
+            this._userService = userService;
         }
 
         public async Task<List<LeaveRequestDto>> Handle(GetLeaveRequestsQuery request, CancellationToken cancellationToken)
         {
-            //Query the database
-            var leaveRequests = await _leaveRequestRepository.GetLeaveRequestsWithDetails();
+            var leaveRequests = new List<ClassLibrary1HRLeaveManagement.Domain.LeaveRequest>();
+            var requests = new List<LeaveRequestDto>();
 
-            //Convert the data objects to DTO objects
-            var data = _mapper.Map<List<LeaveRequestDto>>(leaveRequests);
+            if (request.OnlyMyRequests)
+            {
+                var userId = _userService.UserId;
+                leaveRequests = await _leaveRequestRepository.GetLeaveRequestsWithDetails(userId);
+                var employee = await _userService.GetEmployee(userId);
+                requests = _mapper.Map<List<LeaveRequestDto>>(leaveRequests);
+                foreach(var req in requests)
+                {
+                    req.Employee = employee;
+                }
+            }
+            else
+            {
+                leaveRequests = await _leaveRequestRepository.GetLeaveRequestsWithDetails();
+                requests = _mapper.Map<List<LeaveRequestDto>>(leaveRequests);
+                foreach (var req in requests)
+                {
+                    req.Employee = await _userService.GetEmployee(req.RequestingEmployeeId);
+                }
+            }
 
-            //logging the information that the leave requests were retrieved successfully
-            _logger.LogInformation("LeaveRequests were retrieved successfully");
 
-            //return List of DTO objects
-            return data;
+           
+            return requests;
 
         }
     }

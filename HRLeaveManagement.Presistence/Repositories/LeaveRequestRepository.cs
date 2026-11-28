@@ -16,14 +16,15 @@ namespace HRLeaveManagement.Presistence.Repositories
         {
         }
 
-        public async Task<IReadOnlyList<LeaveRequest>> GetLeaveRequestsWithDetails()
+        public async Task<List<LeaveRequest>> GetLeaveRequestsWithDetails()
         {
             var leaveRequests =await _context.leaveRequests
+                .Where(q => !string.IsNullOrEmpty(q.RequestingEmployeeId))
                 .Include(q => q.LeaveType).AsNoTracking().ToListAsync();
             return leaveRequests;
         }
 
-        public async Task<IReadOnlyList<LeaveRequest>> GetLeaveRequestsWithDetails(string userId)
+        public async Task<List<LeaveRequest>> GetLeaveRequestsWithDetails(string userId)
         {
             var leaveRequests = await _context.leaveRequests
                 .Where(q => q.RequestingEmployeeId == userId)

@@ -1,4 +1,5 @@
 ﻿using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveypes;
+using HRLeaveManagement.Application.Models.Identity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,12 +10,14 @@ namespace HRLeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLeav
 {
     public class LeaveRequestDto
     {
+        public int Id { get; set; }
+        public Employee Employee { get; set; }
         public LeaveTypeDto LeaveType { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public DateTime DateRequested { get; set; } 
         public bool? Approved { get; set; }
-        public string RequestingEmployeeId { get; set; } = String.Empty;
+        public string RequestingEmployeeId { get; set; } 
 
     }
 }

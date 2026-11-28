@@ -30,6 +30,20 @@ namespace HRLeaveManagement.BlazorUI.Services
             }
         }
 
+        public async Task<AdminLeaveRequestViewVM> GetAdminLeaveRequests()
+        {
+            var leaveRequests = await _client.LeaveRequestsAllAsync(onlyMyRequests: false);
+            var model = new AdminLeaveRequestViewVM
+            {
+                TotalRequests = leaveRequests.Count,
+                ApprovedRequests = leaveRequests.Count(q => q.Approved == true),
+                PendingRequests = leaveRequests.Count(q => q.Approved == null),
+                RejectedRequests = leaveRequests.Count(q => q.Approved == false),
+                LeaveRequests = _mapper.Map<List<LeaveRequestVM>>(leaveRequests)
+            };
+            return model;
+        }
+
         public Task<List<LeaveRequestVM>> GetLeaveRequests()
         {
             throw new NotImplementedException();

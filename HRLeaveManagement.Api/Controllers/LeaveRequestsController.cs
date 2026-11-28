@@ -28,9 +28,9 @@ public class LeaveRequestsController : ControllerBase
 
     // GET: api/<LeaveRequestsController>
     [HttpGet]
-    public async Task<ActionResult<List<LeaveRequestDto>>> Get(bool isLoggedInUser = false)
+    public async Task<ActionResult<List<LeaveRequestDto>>> Get(bool onlyMyRequests = false)
     {
-        var leaveRequests = await _mediator.Send(new GetLeaveRequestsQuery());
+        var leaveRequests = await _mediator.Send(new GetLeaveRequestsQuery { OnlyMyRequests = onlyMyRequests });
         return Ok(leaveRequests);
     }
 

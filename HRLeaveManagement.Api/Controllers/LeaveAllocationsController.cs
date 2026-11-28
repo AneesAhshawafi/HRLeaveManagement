@@ -22,7 +22,7 @@ namespace HRLeaveManagement.Api.Controllers
 
         // GET: api/<LeaveAllocationsController>
         [HttpGet]
-        public async Task<ActionResult<List<LeaveAllocationDto>>> Get(bool isLoggedInUser = false)
+        public async Task<ActionResult<List<LeaveAllocationDto>>> Get(bool onlyMyAllocations = false)
         {
             var leaveAllocations = await _mediator.Send(new GetLeaveAllocationsQuery());
             return Ok(leaveAllocations);
