@@ -16,19 +16,19 @@ public class ChangeLeaveRequestApprovalCommandHandler : IRequestHandler<ChangeLe
     private readonly ILeaveRequestRepository _leaveRequestRepository;
     private readonly ILeaveTypeRepository _leaveTypeRepository;
     private readonly IAppLogger<ChangeLeaveRequestApprovalCommandHandler> _logger;
-    //private readonly ILeaveAllocationRepository _leaveAllocationRepository;
+    private readonly ILeaveAllocationRepository _leaveAllocationRepository;
 
     public ChangeLeaveRequestApprovalCommandHandler(
          ILeaveRequestRepository leaveRequestRepository, 
-         ILeaveTypeRepository leaveTypeRepository, 
-         //ILeaveAllocationRepository leaveAllocationRepository,
+         ILeaveTypeRepository leaveTypeRepository,
+         ILeaveAllocationRepository leaveAllocationRepository,
          IAppLogger<ChangeLeaveRequestApprovalCommandHandler> logger,
          IMapper mapper, 
          IEmailSender emailSender)
     {
         _leaveRequestRepository = leaveRequestRepository;
         _leaveTypeRepository = leaveTypeRepository;
-        //this._leaveAllocationRepository = leaveAllocationRepository;
+        this._leaveAllocationRepository = leaveAllocationRepository;
         _logger = logger;
         _mapper = mapper;
         this._emailSender = emailSender;
@@ -48,14 +48,14 @@ public class ChangeLeaveRequestApprovalCommandHandler : IRequestHandler<ChangeLe
         await _leaveRequestRepository.UpdateAsync(leaveRequest);
 
         // if request is approved, get and update the employee's allocations
-        //if (request.Approved)
-        //{
-        //    int daysRequested = (int)(leaveRequest.EndDate - leaveRequest.StartDate).TotalDays;
-        //    var allocation = await _leaveAllocationRepository.GetUserAllocations(leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId);
-        //    allocation.NumberOfDays -= daysRequested;
+        if (request.Approved)
+        {
+            int daysRequested = (int)(leaveRequest.EndDate - leaveRequest.StartDate).TotalDays;
+            var allocation = await _leaveAllocationRepository.GetUserAllocation(leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId);
+            allocation.NumberOfDays -= daysRequested;
 
-        //    await _leaveAllocationRepository.UpdateAsync(allocation);
-        //}
+            await _leaveAllocationRepository.UpdateAsync(allocation);
+        }
 
         // send confirmation email
         try

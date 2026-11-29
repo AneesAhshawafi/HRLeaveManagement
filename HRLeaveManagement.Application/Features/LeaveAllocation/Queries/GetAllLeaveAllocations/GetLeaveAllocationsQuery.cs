@@ -4,6 +4,7 @@ namespace HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetAllL
 {
     public record GetLeaveAllocationsQuery : IRequest<List<LeaveAllocationDto>>
     {
+        public bool OnlyMyAllocations { get; set; }
 
     }
 }

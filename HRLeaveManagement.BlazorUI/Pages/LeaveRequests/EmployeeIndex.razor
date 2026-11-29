@@ -1,0 +1,79 @@
+﻿@page "/leave-requests/employee-index"
+
+<h3>EmployeeIndex</h3>
+<div class="m-2 d-flex justify-content-end">
+    <a href="/leave-requests/create" class="btn btn-success">Apply Leave Request</a>
+</div>
+<br />
+<br />
+
+<hr />
+<h1>Leave Requests Log</h1>
+<hr/>
+@if (!string.IsNullOrEmpty(Message))
+{
+        <div class="alert alert-success">
+            @Message
+        </div> 
+}
+
+@if (Model.LeaveRequests is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table id="tblData" class="table table-striped">
+        <thead>
+            <tr>
+                <th>Employee Name</th>
+                <th>Leave Type</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Date Requested</th>
+                <th>Approval Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var leaveRequest in Model.LeaveRequests)
+            {
+                <tr>
+                    <td>@leaveRequest.Employee?.FirstName @leaveRequest.Employee?.LastName</td>
+                    <td>@leaveRequest.LeaveType?.Name</td>
+                    <td>@leaveRequest.StartDate.ToString("yyyy-MM-dd")</td>
+                    <td>@leaveRequest.EndDate.ToString("yyyy-MM-dd")</td>
+                    <td>@leaveRequest.DateRequested.ToString("yyyy-MM-dd")</td>
+                    <td>
+                        @if (leaveRequest.Cancelled)
+                        {
+                            <span class="badge bg-secondary">Cancelled</span>
+                        }
+                        else if (leaveRequest.Approved == true)
+                        {
+                            <span class="badge bg-success">Approved</span>
+                        }
+                        else if (leaveRequest.Approved == false)
+                        {
+                            <span class="badge bg-danger">Rejected</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        }
+                    </td>
+                    <td>
+                         @if (!leaveRequest.Cancelled)
+                        {
+                            <button @onclick="@(() => CancelLeaveRequestAsync(leaveRequest.Id))" class="btn btn-danger">Cancel Request</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+      
+}
+
+
+

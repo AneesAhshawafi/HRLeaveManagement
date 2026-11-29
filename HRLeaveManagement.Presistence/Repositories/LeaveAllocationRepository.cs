@@ -31,8 +31,7 @@ namespace HRLeaveManagement.Presistence.Repositories
                 && q.Period == period
                 );
         }
-
-        public async Task<IReadOnlyList<LeaveAllocation>> GetLeaveAllocationsWithDetails()
+        public async Task<List<LeaveAllocation>> GetLeaveAllocationsWithDetails()
         {
             return await _context.leaveAllocations
                 .Include(q => q.LeaveType)
@@ -40,11 +39,11 @@ namespace HRLeaveManagement.Presistence.Repositories
                 .ToListAsync();
         }
 
-        public async Task<IReadOnlyList<LeaveAllocation>> GetLeaveAllocationsWithDetails(string userId)
+        public async Task<List<LeaveAllocation>> GetLeaveAllocationsWithDetails(string userId)
         {
             return await _context.leaveAllocations
-                .Where(q=> q.EmployeeId == userId)
-                .Include(q=> q.LeaveType)
+                .Where(q => q.EmployeeId == userId)
+                .Include(q => q.LeaveType)
                 .AsNoTracking()
                 .ToListAsync();
         }
@@ -78,5 +77,7 @@ namespace HRLeaveManagement.Presistence.Repositories
             return await _context.leaveAllocations
                 .AnyAsync(q => q.Id == id);
         }
+
+        
     }
 }

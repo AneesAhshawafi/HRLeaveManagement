@@ -24,7 +24,10 @@ namespace HRLeaveManagement.Api.Controllers
         [HttpGet]
         public async Task<ActionResult<List<LeaveAllocationDto>>> Get(bool onlyMyAllocations = false)
         {
-            var leaveAllocations = await _mediator.Send(new GetLeaveAllocationsQuery());
+            var leaveAllocations = await _mediator.Send(new GetLeaveAllocationsQuery
+            {
+                OnlyMyAllocations = onlyMyAllocations
+            });
             return Ok(leaveAllocations);
         }
 

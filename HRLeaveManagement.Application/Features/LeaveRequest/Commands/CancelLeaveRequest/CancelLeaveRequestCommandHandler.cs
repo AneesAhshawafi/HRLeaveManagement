@@ -18,12 +18,14 @@ namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.CancelLea
         private readonly IAppLogger<CancelLeaveRequestCommandHandler> _logger;
         private readonly IEmailSender _emailSender;
         private readonly ILeaveRequestRepository _leaveRequestRepository;
+        private readonly ILeaveAllocationRepository _leaveAllocationRepository;
 
-        public CancelLeaveRequestCommandHandler(IAppLogger<CancelLeaveRequestCommandHandler> logger, IEmailSender emailSender, ILeaveRequestRepository leaveRequestRepository)
+        public CancelLeaveRequestCommandHandler(IAppLogger<CancelLeaveRequestCommandHandler> logger, IEmailSender emailSender, ILeaveRequestRepository leaveRequestRepository, ILeaveAllocationRepository leaveAllocationRepository)
         {
             _logger = logger;
             _emailSender = emailSender;
-            _leaveRequestRepository = leaveRequestRepository;   
+            _leaveRequestRepository = leaveRequestRepository;
+            _leaveAllocationRepository = leaveAllocationRepository;
         }
 
         public async Task<Unit> Handle(CancelLeaveRequestCommand request, CancellationToken cancellationToken)
@@ -37,7 +39,17 @@ namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.CancelLea
             }
             leaveRequest.Cancelled = true;
 
-            // Re-evaluate the employee's allocations for the leave type
+            await _leaveRequestRepository.UpdateAsync(leaveRequest);
+
+
+            //if already approved, Re-evaluate the employee's allocations for the leave type
+            if(leaveRequest.Approved == true)
+            {
+                int daysRequested = (int)(leaveRequest.EndDate - leaveRequest.StartDate).TotalDays;
+                var allocation = await _leaveAllocationRepository.GetUserAllocation(leaveRequest.RequestingEmployeeId, leaveRequest.LeaveTypeId);
+                allocation.NumberOfDays += daysRequested;
+                await _leaveAllocationRepository.UpdateAsync(allocation);
+            }
             try
             {
                 // send confirmation email

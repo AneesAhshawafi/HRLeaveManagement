@@ -27,7 +27,7 @@ namespace HRLeaveManagement.BlazorUI.Pages.LeaveRequests
         private async Task HandleValidSubmit()
         {
             await leaveRequestService.CreateLeaveRequest(LeaveRequest);
-            //NavigationManager.NavigateTo("/leave-requests/");
+            NavigationManager.NavigateTo("/leave-requests/");
         }
     }
 }
