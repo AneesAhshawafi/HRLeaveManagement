@@ -41,8 +41,10 @@ namespace HRLeaveManagement.BlazorUI.Pages.LeaveTypes
             var response = await LeaveTypeService.DeleteLeaveType(id);
             if (response.Success)
             {
+
                 Message = response.Message;
                 Success = true;
+               
                 LeaveTypes = await LeaveTypeService.GetLeaveTypes();
             }
             else

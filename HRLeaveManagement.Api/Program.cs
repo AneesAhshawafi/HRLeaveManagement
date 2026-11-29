@@ -31,11 +31,14 @@ builder.Services.AddCors(
 
 builder.Services.AddHttpContextAccessor();
 // Register Serilog
+//builder.Host.UseSerilog((context, loggerConfig) => loggerConfig
+//    .WriteTo.Console()
+//    .WriteTo.File(
+//        path: "Logs/hr_log-.txt",
+//        rollingInterval: RollingInterval.Day));
 builder.Host.UseSerilog((context, loggerConfig) => loggerConfig
     .WriteTo.Console()
-    .WriteTo.File(
-        path: "Logs/hr_log-.txt",
-        rollingInterval: RollingInterval.Day));
+    .ReadFrom.Configuration(context.Configuration));
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -52,6 +55,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+//this allows serilog to automatically write to log all activity that's happening in the API
+app.UseSerilogRequestLogging();
 
 app.UseHttpsRedirection();
 

@@ -17,7 +17,7 @@ namespace HRLeaveManagement.Presistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "7.0.1")
+                .HasAnnotation("ProductVersion", "7.0.2")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -29,6 +29,9 @@ namespace HRLeaveManagement.Presistence.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("DateCreated")
                         .HasColumnType("datetime2");
@@ -42,6 +45,9 @@ namespace HRLeaveManagement.Presistence.Migrations
 
                     b.Property<int>("LeaveTypeId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("NumberOfDays")
                         .HasColumnType("int");
@@ -70,6 +76,9 @@ namespace HRLeaveManagement.Presistence.Migrations
                     b.Property<bool>("Cancelled")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("DateCreated")
                         .HasColumnType("datetime2");
 
@@ -84,6 +93,9 @@ namespace HRLeaveManagement.Presistence.Migrations
 
                     b.Property<int>("LeaveTypeId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RequestComments")
                         .IsRequired()
@@ -111,6 +123,9 @@ namespace HRLeaveManagement.Presistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("DateCreated")
                         .HasColumnType("datetime2");
 
@@ -119,6 +134,9 @@ namespace HRLeaveManagement.Presistence.Migrations
 
                     b.Property<int>("DefaultDays")
                         .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -133,8 +151,8 @@ namespace HRLeaveManagement.Presistence.Migrations
                         new
                         {
                             Id = 1,
-                            DateCreated = new DateTime(2026, 10, 30, 1, 22, 31, 266, DateTimeKind.Local).AddTicks(4471),
-                            DateModified = new DateTime(2026, 10, 30, 1, 22, 31, 266, DateTimeKind.Local).AddTicks(4515),
+                            DateCreated = new DateTime(2026, 11, 29, 4, 12, 22, 158, DateTimeKind.Local).AddTicks(124),
+                            DateModified = new DateTime(2026, 11, 29, 4, 12, 22, 158, DateTimeKind.Local).AddTicks(162),
                             DefaultDays = 10,
                             Name = "Vacation"
                         });

@@ -1,5 +1,6 @@
 ﻿using ClassLibrary1HRLeaveManagement.Domain;
 using ClassLibrary1HRLeaveManagement.Domain.Common;
+using HRLeaveManagement.Application.Contracts.Identity;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -11,9 +12,10 @@ namespace HRLeaveManagement.Presistence.DatabaseContext
 {
     public class HRDatabaseContext : DbContext
     {
-        public HRDatabaseContext(DbContextOptions<HRDatabaseContext> options) : base(options)
+        private readonly IUserService _userService;
+        public HRDatabaseContext(DbContextOptions<HRDatabaseContext> options, IUserService userService) : base(options)
         {
-
+            this._userService = userService;
         }
 
         public DbSet<LeaveType> leaveTypes {get; set;}
@@ -35,10 +37,11 @@ namespace HRLeaveManagement.Presistence.DatabaseContext
                          .Where(q => q.State == EntityState.Added || q.State == EntityState.Modified))
             {
                 entry.Entity.DateModified = timestamp;
-
+                entry.Entity.ModifiedBy = _userService.UserId;
                 if (entry.State == EntityState.Added)
                 {
                     entry.Entity.DateCreated = timestamp;
+                    entry.Entity.CreatedBy = _userService.UserId;
                 }
             }
 

@@ -43,6 +43,8 @@ namespace HRLeaveManagement.Application.Features.LeaveType.Commands.CreateLeaveT
             var LeaveTypeToCreate = _mapper.Map<ClassLibrary1HRLeaveManagement.Domain.LeaveType>(request);
             //add to database
             await _leaveTypeRepository.CreateAsync(LeaveTypeToCreate);
+
+            _logger.LogInformation("Leave Type was created successfully");
             //return recored id
             return LeaveTypeToCreate.Id;
         }

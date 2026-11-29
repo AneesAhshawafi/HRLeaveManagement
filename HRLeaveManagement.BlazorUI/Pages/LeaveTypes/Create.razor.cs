@@ -1,3 +1,4 @@
+using Blazored.Toast.Services;
 using HRLeaveManagement.BlazorUI.Contracts;
 using HRLeaveManagement.BlazorUI.Models.LeaveTypes;
 using Microsoft.AspNetCore.Components;
@@ -11,6 +12,9 @@ namespace HRLeaveManagement.BlazorUI.Pages.LeaveTypes
 
         [Inject]
         public ILeaveTypeService LeaveTypeService { get; set; } = default!;
+
+        [Inject]
+        IToastService toastService { get; set; }
 
         protected LeaveTypeVM LeaveType { get; set; } = new();
         public string Message { get; private set; } = string.Empty;
@@ -26,6 +30,7 @@ namespace HRLeaveManagement.BlazorUI.Pages.LeaveTypes
             var response = await LeaveTypeService.CreateLeaveType(LeaveType);
             if (response.Success)
             {
+                toastService.ShowSuccess("Leave Type created successfully");
                 NavigationManager.NavigateTo("/leave-types/");
                 return;
             }
