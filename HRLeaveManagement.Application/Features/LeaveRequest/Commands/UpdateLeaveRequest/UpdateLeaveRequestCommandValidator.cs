@@ -1,8 +1,8 @@
-﻿using FluentValidation;
-using HR.LeaveManagement.Application.Features.LeaveRequest.Shared;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using FluentValidation;
+using HRLeaveManagement.Application.Features.LeaveRequest.Shared;
+using HRLeaveManagement.Application.Contracts.Persistence;
 
-namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
+namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
 
 public class UpdateLeaveRequestCommandValidator : AbstractValidator<UpdateLeaveRequestCommand>
 {

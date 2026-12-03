@@ -1,4 +1,4 @@
-﻿using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
 using MediatR;
 using System;
@@ -12,10 +12,12 @@ namespace HRLeaveManagement.Application.Features.LeaveType.Commands.DeleteLeaveT
     public class DeleteLeaveTypeCommandHandler : IRequestHandler<DeleteLeaveTypeCommand, Unit>
     {
         private readonly ILeaveTypeRepository _leaveTypeRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public DeleteLeaveTypeCommandHandler(ILeaveTypeRepository leaveTypeRepository)
+        public DeleteLeaveTypeCommandHandler(ILeaveTypeRepository leaveTypeRepository, IUnitOfWork unitOfWork)
         {
             _leaveTypeRepository = leaveTypeRepository;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<Unit> Handle(DeleteLeaveTypeCommand request, CancellationToken cancellationToken)
@@ -28,6 +30,7 @@ namespace HRLeaveManagement.Application.Features.LeaveType.Commands.DeleteLeaveT
             }
             // remove the leave type from the database
             await _leaveTypeRepository.DeleteAsync(leaveTypeToDelete);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             // return Unit.Value to indicate that the command has been handled successfully
             return Unit.Value;

@@ -1,5 +1,5 @@
-using ClassLibrary1HRLeaveManagement.Domain;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Domain;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using Moq;
 using System;
 using System.Collections.Generic;
@@ -36,9 +36,9 @@ namespace HRLeaveManagement.Application.UnitTests.Mocks
 
             };
             var mockLeaveTypesRepo = new Mock<ILeaveTypeRepository>();
-            mockLeaveTypesRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(leaveTypes);
-            mockLeaveTypesRepo.Setup(r => r.GetByIdAsync(It.IsAny<int>()))
-                .ReturnsAsync((int id) => leaveTypes.FirstOrDefault(x => x.Id == id)!);
+            mockLeaveTypesRepo.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(leaveTypes);
+            mockLeaveTypesRepo.Setup(r => r.GetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int id, CancellationToken _) => leaveTypes.FirstOrDefault(x => x.Id == id)!);
             mockLeaveTypesRepo.Setup(r => r.CreateAsync(It.IsAny<LeaveType>()))
                 .Returns((LeaveType leaveType) =>
                 {
@@ -66,10 +66,10 @@ namespace HRLeaveManagement.Application.UnitTests.Mocks
                     leaveTypes.Remove(leaveType);
                     return Task.CompletedTask;
                 });
-            mockLeaveTypesRepo.Setup(r => r.IsLeaveTypeUnique(It.IsAny<string>()))
-                .ReturnsAsync((string name) => !leaveTypes.Any(x => x.Name == name));
-            mockLeaveTypesRepo.Setup(r => r.IsLeaveTypeExist(It.IsAny<int>()))
-                .ReturnsAsync((int id) => leaveTypes.Any(x => x.Id == id));
+            mockLeaveTypesRepo.Setup(r => r.IsLeaveTypeUnique(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((string name, CancellationToken _) => !leaveTypes.Any(x => x.Name == name));
+            mockLeaveTypesRepo.Setup(r => r.IsLeaveTypeExist(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int id, CancellationToken _) => leaveTypes.Any(x => x.Id == id));
 
             return mockLeaveTypesRepo;
         }

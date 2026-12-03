@@ -1,8 +1,8 @@
-﻿using AutoMapper;
 using HRLeaveManagement.Application.Contracts.Identity;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLeaveRequests;
+using HRLeaveManagement.Application.MappingProfiles;
 using MediatR;
 using System;
 using System.Collections.Generic;
@@ -14,14 +14,12 @@ namespace HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetAllL
 {
     public class GetLeaveAllocationsQueryHandler : IRequestHandler<GetLeaveAllocationsQuery, List<LeaveAllocationDto>>
     {
-        private readonly IMapper _mapper;
         private readonly ILeaveAllocationRepository _leaveAllocationRepository;
         private readonly IAppLogger<GetLeaveAllocationsQueryHandler> _logger;
         private readonly IUserService _userService;
 
-        public GetLeaveAllocationsQueryHandler(IMapper mapper, ILeaveAllocationRepository leaveAllocationRepository, IAppLogger<GetLeaveAllocationsQueryHandler> logger, IUserService userService)
+        public GetLeaveAllocationsQueryHandler(ILeaveAllocationRepository leaveAllocationRepository, IAppLogger<GetLeaveAllocationsQueryHandler> logger, IUserService userService)
         {
-            _mapper = mapper;
             _leaveAllocationRepository = leaveAllocationRepository;
             _logger = logger;
             _userService = userService;
@@ -31,7 +29,7 @@ namespace HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetAllL
         {
 
 
-            //var leaveRequests = new List<ClassLibrary1HRLeaveManagement.Domain.LeaveRequest>();
+            //var leaveRequests = new List<HRLeaveManagement.Domain.LeaveRequest>();
             //var requests = new List<LeaveRequestDto>();
 
             //if (request.OnlyMyRequests)
@@ -57,19 +55,19 @@ namespace HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetAllL
 
             //return requests;
 
-            var leaveAllocations = new List<ClassLibrary1HRLeaveManagement.Domain.LeaveAllocation>();
+            var leaveAllocations = new List<HRLeaveManagement.Domain.LeaveAllocation>();
             var leaveAllocationDtos = new List<LeaveAllocationDto>();
 
             if (request.OnlyMyAllocations)
             {
                 var userId = _userService.UserId;
                 leaveAllocations = await _leaveAllocationRepository.GetLeaveAllocationsWithDetails(userId);
-                leaveAllocationDtos = _mapper.Map<List<LeaveAllocationDto>>(leaveAllocations);
+                leaveAllocationDtos = leaveAllocations.ToDtoList();
             }
             else
             {
                 leaveAllocations = await _leaveAllocationRepository.GetLeaveAllocationsWithDetails();
-                leaveAllocationDtos = _mapper.Map<List<LeaveAllocationDto>>(leaveAllocations);
+                leaveAllocationDtos = leaveAllocations.ToDtoList();
             }
 
             //return List of DTO objects

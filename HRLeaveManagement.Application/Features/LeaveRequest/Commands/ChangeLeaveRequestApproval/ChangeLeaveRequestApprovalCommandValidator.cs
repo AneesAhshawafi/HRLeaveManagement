@@ -1,7 +1,7 @@
-﻿using FluentValidation;
-using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval;
+using FluentValidation;
+using HRLeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval;
 
-namespace HR.LeaveManagement.Application.DTOs.LeaveRequest.Validators;
+namespace HRLeaveManagement.Application.DTOs.LeaveRequest.Validators;
 
 public class ChangeLeaveRequestApprovalCommandValidator : AbstractValidator<ChangeLeaveRequestApprovalCommand>
 {

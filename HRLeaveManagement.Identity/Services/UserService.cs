@@ -1,7 +1,7 @@
-﻿using AutoMapper;
 using HRLeaveManagement.Application.Contracts.Identity;
 using HRLeaveManagement.Application.Exceptions;
 using HRLeaveManagement.Application.Models.Identity;
+using HRLeaveManagement.Identity.MappingProfiles;
 using HRLeaveManagement.Identity.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -17,17 +17,16 @@ namespace HRLeaveManagement.Identity.Services
     public class UserService : IUserService
     {
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IMapper _mapper;
         private readonly IHttpContextAccessor _contextAccessor;
-        public UserService(UserManager<ApplicationUser> userManager, IMapper mapper, IHttpContextAccessor contextAccessor)
+        public UserService(UserManager<ApplicationUser> userManager, IHttpContextAccessor contextAccessor)
         {
             _userManager = userManager;
-            _mapper = mapper;
             _contextAccessor = contextAccessor;
         }
 
         //public string UserId { get => _contextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier); }
         public string UserId { get => _contextAccessor.HttpContext?.User?.FindFirstValue("uid"); }
+        public bool IsAdministrator => _contextAccessor.HttpContext?.User?.IsInRole("Administrator") == true;
 
         public async Task<Employee> GetEmployee(string userId)
         {
@@ -36,14 +35,14 @@ namespace HRLeaveManagement.Identity.Services
             {
                 throw new NotFoundException($"Employee with id {userId} not found.");
             }
-            return _mapper.Map<Employee>(employee);
+            return employee.ToEmployee();
            
         }
 
         public async Task<List<Employee>> GetEmployees()
         {
             var users = await _userManager.GetUsersInRoleAsync("Employee");
-            var employees = _mapper.Map<List<Employee>>(users);
+            var employees = users.ToEmployeeList();
             return employees;
 
         }

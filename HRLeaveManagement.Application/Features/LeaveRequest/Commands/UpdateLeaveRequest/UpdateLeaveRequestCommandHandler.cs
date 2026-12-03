@@ -1,33 +1,38 @@
-﻿using AutoMapper;
 using HRLeaveManagement.Application.Contracts.Email;
+using HRLeaveManagement.Application.Contracts.Identity;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
+using HRLeaveManagement.Application.MappingProfiles;
 using HRLeaveManagement.Application.Models;
 using HRLeaveManagement.Application.Models.Email;
 using MediatR;
 
-namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
+namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
 
 public class UpdateLeaveRequestCommandHandler : IRequestHandler<UpdateLeaveRequestCommand, Unit>
 {
-    private readonly IMapper _mapper;
     private readonly IEmailSender _emailSender;
     private readonly IAppLogger<UpdateLeaveRequestCommandHandler> _logger;
     private readonly ILeaveRequestRepository _leaveRequestRepository;
     private readonly ILeaveTypeRepository _leaveTypeRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUserService _userService;
 
     public UpdateLeaveRequestCommandHandler(
          ILeaveRequestRepository leaveRequestRepository,
          ILeaveTypeRepository leaveTypeRepository,
-         IMapper mapper, IEmailSender emailSender,
-         IAppLogger<UpdateLeaveRequestCommandHandler> logger)
+         IEmailSender emailSender,
+         IAppLogger<UpdateLeaveRequestCommandHandler> logger,
+         IUnitOfWork unitOfWork,
+         IUserService userService)
     {
         this._leaveRequestRepository = leaveRequestRepository;
         this._leaveTypeRepository = leaveTypeRepository;
-        this._mapper = mapper;
         this._emailSender = emailSender;
         this._logger = logger;
+        _unitOfWork = unitOfWork;
+        _userService = userService;
     }
 
     public async Task<Unit> Handle(UpdateLeaveRequestCommand request, CancellationToken cancellationToken)
@@ -41,24 +46,16 @@ public class UpdateLeaveRequestCommandHandler : IRequestHandler<UpdateLeaveReque
             throw new NotFoundException(nameof(LeaveRequest), request.Id);
         }
 
-
-        var validator = new UpdateLeaveRequestCommandValidator(_leaveTypeRepository, _leaveRequestRepository);
-        var validationResult = await validator.ValidateAsync(request);
-
-        if (validationResult.Errors.Any())
+        if (!_userService.IsAdministrator && leaveRequest.RequestingEmployeeId != _userService.UserId)
         {
-            //formating errors for logging and exception throwing
-            var formattedErrors = string.Join("; ", validationResult.Errors
-                .Select(e => $"{e.PropertyName}: {e.ErrorMessage}"));
-
-            _logger.LogError("Validation errors occurred: {Errors}", formattedErrors);
-
-            throw new BadRequestException("Invalid Leave Request", validationResult);
+            throw new ForbiddenAccessException();
         }
 
-        _mapper.Map(request, leaveRequest);
+
+        request.MapTo(leaveRequest);
 
         await _leaveRequestRepository.UpdateAsync(leaveRequest);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         try
         {

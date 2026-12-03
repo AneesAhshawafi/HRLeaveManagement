@@ -1,10 +1,10 @@
-using AutoMapper;
-using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
+using HRLeaveManagement.Application.Behaviors;
+using HRLeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
 using HRLeaveManagement.Application.Contracts.Email;
+using HRLeaveManagement.Application.Contracts.Identity;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
-using HRLeaveManagement.Application.MappingProfiles;
 using HRLeaveManagement.Application.Models.Email;
 using HRLeaveManagement.Application.UnitTests.Mocks;
 using MediatR;
@@ -20,11 +20,12 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
 {
     public class UpdateLeaveRequestCommandHandlerTest
     {
-        private readonly IMapper _mapper;
         private readonly Mock<ILeaveRequestRepository> _mockLeaveRequestRepo;
         private readonly Mock<ILeaveTypeRepository> _mockLeaveTypeRepo;
         private readonly Mock<IEmailSender> _mockEmailSender;
         private readonly Mock<IAppLogger<UpdateLeaveRequestCommandHandler>> _mockLogger;
+        private readonly Mock<IUnitOfWork> _mockUnitOfWork;
+        private readonly Mock<IUserService> _mockUserService;
 
         public UpdateLeaveRequestCommandHandlerTest()
         {
@@ -32,13 +33,9 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             this._mockLeaveTypeRepo = MockLeaveTypeRepository.GetLeaveTypeMockLeaveTypeRepository();
             this._mockEmailSender = new Mock<IEmailSender>();
             this._mockLogger = new Mock<IAppLogger<UpdateLeaveRequestCommandHandler>>();
-
-            var mapperConfig = new MapperConfiguration(c =>
-            {
-                c.AddProfile<LeaveRequestProfiles>();
-                c.AddProfile<LeaveTypeProfile>();
-            });
-            this._mapper = mapperConfig.CreateMapper();
+            this._mockUnitOfWork = new Mock<IUnitOfWork>();
+            this._mockUserService = new Mock<IUserService>();
+            this._mockUserService.Setup(x => x.UserId).Returns("emp-1");
         }
 
         [Fact]
@@ -47,9 +44,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var handler = new UpdateLeaveRequestCommandHandler(
                 _mockLeaveRequestRepo.Object,
                 _mockLeaveTypeRepo.Object,
-                _mapper,
                 _mockEmailSender.Object,
-                _mockLogger.Object);
+                _mockLogger.Object,
+                _mockUnitOfWork.Object,
+                _mockUserService.Object);
 
             var command = new UpdateLeaveRequestCommand
             {
@@ -67,6 +65,7 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var updated = await _mockLeaveRequestRepo.Object.GetByIdAsync(1);
             updated.RequestComments.ShouldBe("Updated comments");
             _mockEmailSender.Verify(e => e.SendEmailAsync(It.IsAny<EmailMessage>()), Times.Once);
+            _mockUnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -75,9 +74,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var handler = new UpdateLeaveRequestCommandHandler(
                 _mockLeaveRequestRepo.Object,
                 _mockLeaveTypeRepo.Object,
-                _mapper,
                 _mockEmailSender.Object,
-                _mockLogger.Object);
+                _mockLogger.Object,
+                _mockUnitOfWork.Object,
+                _mockUserService.Object);
 
             var command = new UpdateLeaveRequestCommand
             {
@@ -98,9 +98,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var handler = new UpdateLeaveRequestCommandHandler(
                 _mockLeaveRequestRepo.Object,
                 _mockLeaveTypeRepo.Object,
-                _mapper,
                 _mockEmailSender.Object,
-                _mockLogger.Object);
+                _mockLogger.Object,
+                _mockUnitOfWork.Object,
+                _mockUserService.Object);
 
             var command = new UpdateLeaveRequestCommand
             {
@@ -111,8 +112,11 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
                 RequestComments = "Invalid Dates"
             };
 
+            var behavior = new ValidationBehavior<UpdateLeaveRequestCommand, Unit>(
+                [new UpdateLeaveRequestCommandValidator(_mockLeaveTypeRepo.Object, _mockLeaveRequestRepo.Object)]);
+
             await Should.ThrowAsync<BadRequestException>(async () =>
-                await handler.Handle(command, CancellationToken.None));
+                await behavior.Handle(command, () => handler.Handle(command, CancellationToken.None), CancellationToken.None));
         }
 
         [Fact]
@@ -121,9 +125,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var handler = new UpdateLeaveRequestCommandHandler(
                 _mockLeaveRequestRepo.Object,
                 _mockLeaveTypeRepo.Object,
-                _mapper,
                 _mockEmailSender.Object,
-                _mockLogger.Object);
+                _mockLogger.Object,
+                _mockUnitOfWork.Object,
+                _mockUserService.Object);
 
             var command = new UpdateLeaveRequestCommand
             {
@@ -134,8 +139,11 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
                 RequestComments = "Invalid LeaveType"
             };
 
+            var behavior = new ValidationBehavior<UpdateLeaveRequestCommand, Unit>(
+                [new UpdateLeaveRequestCommandValidator(_mockLeaveTypeRepo.Object, _mockLeaveRequestRepo.Object)]);
+
             await Should.ThrowAsync<BadRequestException>(async () =>
-                await handler.Handle(command, CancellationToken.None));
+                await behavior.Handle(command, () => handler.Handle(command, CancellationToken.None), CancellationToken.None));
         }
 
         [Fact]
@@ -147,9 +155,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var handler = new UpdateLeaveRequestCommandHandler(
                 _mockLeaveRequestRepo.Object,
                 _mockLeaveTypeRepo.Object,
-                _mapper,
                 _mockEmailSender.Object,
-                _mockLogger.Object);
+                _mockLogger.Object,
+                _mockUnitOfWork.Object,
+                _mockUserService.Object);
 
             var command = new UpdateLeaveRequestCommand
             {

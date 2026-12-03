@@ -1,8 +1,8 @@
-﻿using FluentValidation;
-using HR.LeaveManagement.Application.DTOs.LeaveRequest;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using FluentValidation;
+using HRLeaveManagement.Application.DTOs.LeaveRequest;
+using HRLeaveManagement.Application.Contracts.Persistence;
 
-namespace HR.LeaveManagement.Application.Features.LeaveRequest.Shared
+namespace HRLeaveManagement.Application.Features.LeaveRequest.Shared
 {
     public class BaseLeaveRequestValidator : AbstractValidator<BaseLeaveRequest>
     {

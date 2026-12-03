@@ -1,6 +1,6 @@
-﻿using ClassLibrary1HRLeaveManagement.Domain.Common;
+using HRLeaveManagement.Domain.Common;
 
-namespace ClassLibrary1HRLeaveManagement.Domain
+namespace HRLeaveManagement.Domain
 {
     public class LeaveAllocation : BaseEntity
     {

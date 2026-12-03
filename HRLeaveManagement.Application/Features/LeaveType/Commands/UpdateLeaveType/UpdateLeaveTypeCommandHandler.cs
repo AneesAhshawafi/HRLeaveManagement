@@ -1,7 +1,7 @@
-using AutoMapper;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
+using HRLeaveManagement.Application.MappingProfiles;
 using MediatR;
 using System;
 using System.Collections.Generic;
@@ -14,13 +14,13 @@ namespace HRLeaveManagement.Application.Features.LeaveType.Commands.UpdateLeaveT
     public class UpdateLeaveTypeCommandHandler : IRequestHandler<UpdateLeaveTypeCommand, Unit>
     {
         private readonly ILeaveTypeRepository _leaveTypeRepository;
-        private readonly IMapper _mapper;
         private readonly IAppLogger<UpdateLeaveTypeCommandHandler> _logger;
-        public UpdateLeaveTypeCommandHandler(IMapper mapper, ILeaveTypeRepository leaveTypeRepository,IAppLogger<UpdateLeaveTypeCommandHandler> logger)
+        private readonly IUnitOfWork _unitOfWork;
+        public UpdateLeaveTypeCommandHandler(ILeaveTypeRepository leaveTypeRepository, IAppLogger<UpdateLeaveTypeCommandHandler> logger, IUnitOfWork unitOfWork)
         {
-            this._mapper = mapper;
             this._leaveTypeRepository = leaveTypeRepository;
             this._logger = logger;
+            this._unitOfWork = unitOfWork;
         }
         public async Task<Unit> Handle(UpdateLeaveTypeCommand request, CancellationToken cancellationToken)
         {
@@ -30,25 +30,15 @@ namespace HRLeaveManagement.Application.Features.LeaveType.Commands.UpdateLeaveT
             if(leaveTypeToUpdate == null)
             {
                 _logger.LogError($"Leave type with ID {request.Id} not found.");
-                throw new NotFoundException(nameof(ClassLibrary1HRLeaveManagement.Domain.LeaveType), request.Id);
+                throw new NotFoundException(nameof(HRLeaveManagement.Domain.LeaveType), request.Id);
             }
-
-            // Validate icoming data.
-            var validator = new UpdateLeaveTypeCommandValidator(_leaveTypeRepository);
-            var validationResult = await validator.ValidateAsync(request);
-            if (validationResult.Errors.Any())
-            {
-                _logger.LogWarning("Validation errors in update request for {0} - {1}", nameof(LeaveType), request.Id);
-                throw new CustomValidationException("Invalid Leave Type", validationResult);
-            }
-          
 
             // Convert to domain entity object.
-            //var leaveTypeToUpdate = _mapper.Map<ClassLibrary1HRLeaveManagement.Domain.LeaveType>(request);
-            _mapper.Map(request, leaveTypeToUpdate);
+            request.MapTo(leaveTypeToUpdate);
 
             // Update the data in the database.
             await _leaveTypeRepository.UpdateAsync(leaveTypeToUpdate);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             //return the unit value to indicate that the command has been handled successfully.
             return Unit.Value;

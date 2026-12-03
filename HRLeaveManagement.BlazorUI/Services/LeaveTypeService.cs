@@ -1,5 +1,5 @@
-﻿using AutoMapper;
 using HRLeaveManagement.BlazorUI.Contracts;
+using HRLeaveManagement.BlazorUI.MappingProfiles;
 using HRLeaveManagement.BlazorUI.Models.LeaveTypes;
 using HRLeaveManagement.BlazorUI.Services.Base;
 using Microsoft.JSInterop;
@@ -8,16 +8,14 @@ namespace HRLeaveManagement.BlazorUI.Services
 {
     public class LeaveTypeService : BaseHttpService, ILeaveTypeService
     {
-        private readonly IMapper _mapper;
-        public LeaveTypeService(IClient client,ILocalStorageService localStorageService, IMapper mapper) : base(client, localStorageService)
+        public LeaveTypeService(IClient client, ILocalStorageService localStorageService) : base(client, localStorageService)
         {
-            _mapper = mapper;
         }
 
         public async Task<Response<Guid>> CreateLeaveType(LeaveTypeVM leaveType)
         {
             try {
-                var createLeaveTypeCommand = _mapper.Map<CreateLeaveTypeCommand>(leaveType);
+                var createLeaveTypeCommand = leaveType.ToCreateCommand();
                 await AddBearerToken();
                 await _client.LeaveTypesPOSTAsync(createLeaveTypeCommand);
                 return new Response<Guid>() { Success = true, Message = "Creation Successful" };
@@ -48,7 +46,7 @@ namespace HRLeaveManagement.BlazorUI.Services
         {
             await AddBearerToken();
             var leaveType = await _client.LeaveTypesGETAsync(id);
-            var leaveTypeVM = _mapper.Map<LeaveTypeVM>(leaveType);
+            var leaveTypeVM = leaveType.ToVm();
             return leaveTypeVM;
             //throw new NotImplementedException();
         }
@@ -57,7 +55,7 @@ namespace HRLeaveManagement.BlazorUI.Services
         {
             await AddBearerToken();
             var leaveTypes = await _client.LeaveTypesAllAsync();
-            var leaveTypeVMs = _mapper.Map<List<LeaveTypeVM>>(leaveTypes);
+            var leaveTypeVMs = leaveTypes.ToVmList();
             return leaveTypeVMs;
 
 
@@ -67,7 +65,7 @@ namespace HRLeaveManagement.BlazorUI.Services
         {
             try
             {
-                var updateLeaveTypeCommand = _mapper.Map<UpdateLeaveTypeCommand>(leaveType);
+                var updateLeaveTypeCommand = leaveType.ToUpdateCommand();
                 await AddBearerToken();
                 await _client.LeaveTypesPUTAsync(id.ToString(), updateLeaveTypeCommand);
                 return new Response<Guid>() { Success = true, Message = "Update Successful" };
