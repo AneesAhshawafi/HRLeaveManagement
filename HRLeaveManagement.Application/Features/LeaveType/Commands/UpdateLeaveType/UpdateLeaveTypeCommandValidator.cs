@@ -1,5 +1,5 @@
 using FluentValidation;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Features.LeaveType.Commands.CreateLeaveType;
 using System;
 using System.Collections.Generic;

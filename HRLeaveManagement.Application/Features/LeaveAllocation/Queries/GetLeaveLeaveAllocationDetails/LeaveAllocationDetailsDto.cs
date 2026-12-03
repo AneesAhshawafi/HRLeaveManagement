@@ -1,4 +1,4 @@
-﻿using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveypes;
+using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveTypes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +11,7 @@ namespace HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetLeav
     {
         public int Id { get; set; }
         public int NumberOfDays { get; set; }
-        public LeaveTypeDto leaveType { get; set; }
+        LeaveTypeDto? LeaveType { get; set; }
         public int leaveTypeId { get; set; }
         public int period { get; set; }
     }

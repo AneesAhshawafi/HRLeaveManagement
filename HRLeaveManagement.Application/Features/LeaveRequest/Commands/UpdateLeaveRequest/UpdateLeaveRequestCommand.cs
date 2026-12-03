@@ -1,7 +1,7 @@
-﻿using HR.LeaveManagement.Application.DTOs.LeaveRequest;
+using HRLeaveManagement.Application.DTOs.LeaveRequest;
 using MediatR;
 
-namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
+namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
 
 public class UpdateLeaveRequestCommand : BaseLeaveRequest, IRequest<Unit>
 {

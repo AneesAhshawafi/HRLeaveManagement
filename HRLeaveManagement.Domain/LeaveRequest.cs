@@ -1,7 +1,7 @@
-﻿using ClassLibrary1HRLeaveManagement.Domain.Common;
+using HRLeaveManagement.Domain.Common;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace ClassLibrary1HRLeaveManagement.Domain
+namespace HRLeaveManagement.Domain
 {
     public class LeaveRequest : BaseEntity
     {

@@ -1,4 +1,4 @@
-﻿using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveypes;
+using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveTypes;
 using HRLeaveManagement.Application.Models.Identity;
 using System;
 using System.Collections.Generic;

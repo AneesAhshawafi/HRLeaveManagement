@@ -1,7 +1,7 @@
-﻿using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval;
-using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.DeleteLeaveRequest;
-using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
-using HR.LeaveManagement.Application.Features.LeaveRequests.Requests.Commands;
+using HRLeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval;
+using HRLeaveManagement.Application.Features.LeaveRequest.Commands.DeleteLeaveRequest;
+using HRLeaveManagement.Application.Features.LeaveRequest.Commands.UpdateLeaveRequest;
+using HRLeaveManagement.Application.Features.LeaveRequests.Requests.Commands;
 using HRLeaveManagement.Application.Features.LeaveRequest.Commands.CancelLeaveRequest;
 using HRLeaveManagement.Application.Features.LeaveRequest.Queries.GetAllLeaveRequests;
 using HRLeaveManagement.Application.Features.LeaveRequest.Queries.GetLeaveRequestDetails;
@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
-namespace HR.LeaveManagement.Api.Controllers;
+namespace HRLeaveManagement.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
@@ -30,6 +30,11 @@ public class LeaveRequestsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<LeaveRequestDto>>> Get(bool onlyMyRequests = false)
     {
+        if (!User.IsInRole("Administrator"))
+        {
+            onlyMyRequests = true;
+        }
+
         var leaveRequests = await _mediator.Send(new GetLeaveRequestsQuery { OnlyMyRequests = onlyMyRequests });
         return Ok(leaveRequests);
     }
@@ -83,6 +88,7 @@ public class LeaveRequestsController : ControllerBase
     // PUT api/<LeaveRequestsController>/UpdateApproval/
     [HttpPut]
     [Route("UpdateApproval")]
+    [Authorize(Roles = "Administrator")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(400)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

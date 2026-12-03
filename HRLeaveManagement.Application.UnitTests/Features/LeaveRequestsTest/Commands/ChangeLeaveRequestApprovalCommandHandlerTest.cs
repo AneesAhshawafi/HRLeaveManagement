@@ -1,11 +1,9 @@
-using AutoMapper;
-using HR.LeaveManagement.Application.DTOs.LeaveRequest.Validators;
-using HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval;
+using HRLeaveManagement.Application.DTOs.LeaveRequest.Validators;
+using HRLeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval;
 using HRLeaveManagement.Application.Contracts.Email;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
-using HRLeaveManagement.Application.MappingProfiles;
 using HRLeaveManagement.Application.Models.Email;
 using HRLeaveManagement.Application.UnitTests.Mocks;
 using MediatR;
@@ -21,25 +19,23 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
 {
     public class ChangeLeaveRequestApprovalCommandHandlerTest
     {
-        private readonly IMapper _mapper;
         private readonly Mock<ILeaveRequestRepository> _mockLeaveRequestRepo;
         private readonly Mock<ILeaveTypeRepository> _mockLeaveTypeRepo;
+        private readonly Mock<ILeaveAllocationRepository> _mockLeaveAllocationRepo;
         private readonly Mock<IEmailSender> _mockEmailSender;
         private readonly Mock<IAppLogger<ChangeLeaveRequestApprovalCommandHandler>> _mockLogger;
+        private readonly Mock<IUnitOfWork> _mockUnitOfWork;
 
         public ChangeLeaveRequestApprovalCommandHandlerTest()
         {
             this._mockLeaveRequestRepo = MockLeaveRequestRepository.GetMockLeaveRequestRepository();
             this._mockLeaveTypeRepo = MockLeaveTypeRepository.GetLeaveTypeMockLeaveTypeRepository();
+            this._mockLeaveAllocationRepo = MockLeaveAllocationRepository.GetMockLeaveAllocationRepository();
+            this._mockLeaveAllocationRepo.Setup(r => r.GetUserAllocation(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new HRLeaveManagement.Domain.LeaveAllocation { Id = 1, NumberOfDays = 10, LeaveTypeId = 1 });
             this._mockEmailSender = new Mock<IEmailSender>();
             this._mockLogger = new Mock<IAppLogger<ChangeLeaveRequestApprovalCommandHandler>>();
-
-            var mapperConfig = new MapperConfiguration(c =>
-            {
-                c.AddProfile<LeaveRequestProfiles>();
-                c.AddProfile<LeaveTypeProfile>();
-            });
-            this._mapper = mapperConfig.CreateMapper();
+            this._mockUnitOfWork = new Mock<IUnitOfWork>();
         }
 
         [Fact]
@@ -48,9 +44,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var handler = new ChangeLeaveRequestApprovalCommandHandler(
                 _mockLeaveRequestRepo.Object,
                 _mockLeaveTypeRepo.Object,
+                _mockLeaveAllocationRepo.Object,
                 _mockLogger.Object,
-                _mapper,
-                _mockEmailSender.Object);
+                _mockEmailSender.Object,
+                _mockUnitOfWork.Object);
 
             var command = new ChangeLeaveRequestApprovalCommand
             {
@@ -64,6 +61,7 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var leaveRequest = await _mockLeaveRequestRepo.Object.GetByIdAsync(1);
             leaveRequest.Approved.ShouldBe(true);
             _mockEmailSender.Verify(e => e.SendEmailAsync(It.IsAny<EmailMessage>()), Times.Once);
+            _mockUnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -72,9 +70,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var handler = new ChangeLeaveRequestApprovalCommandHandler(
                 _mockLeaveRequestRepo.Object,
                 _mockLeaveTypeRepo.Object,
+                _mockLeaveAllocationRepo.Object,
                 _mockLogger.Object,
-                _mapper,
-                _mockEmailSender.Object);
+                _mockEmailSender.Object,
+                _mockUnitOfWork.Object);
 
             var command = new ChangeLeaveRequestApprovalCommand
             {
@@ -95,9 +94,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var handler = new ChangeLeaveRequestApprovalCommandHandler(
                 _mockLeaveRequestRepo.Object,
                 _mockLeaveTypeRepo.Object,
+                _mockLeaveAllocationRepo.Object,
                 _mockLogger.Object,
-                _mapper,
-                _mockEmailSender.Object);
+                _mockEmailSender.Object,
+                _mockUnitOfWork.Object);
 
             var command = new ChangeLeaveRequestApprovalCommand
             {

@@ -1,8 +1,8 @@
-﻿using HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetLeaveLeaveAllocationDetails;
+using HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetLeaveLeaveAllocationDetails;
 using HRLeaveManagement.Application.Features.LeaveType.Commands.CreateLeaveType;
 using HRLeaveManagement.Application.Features.LeaveType.Commands.DeleteLeaveType;
 using HRLeaveManagement.Application.Features.LeaveType.Commands.UpdateLeaveType;
-using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveypes;
+using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveTypes;
 using HRLeaveManagement.Application.Features.LeaveType.Queries.GetLeaveTypeDetails;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -45,6 +45,7 @@ namespace HRLeaveManagement.Api.Controllers
 
         // POST api/<LeaveTypesController>
         [HttpPost]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(201)]
         [ProducesResponseType(400)]
         public async Task<ActionResult> Post(CreateLeaveTypeCommand leaveType)
@@ -56,6 +57,7 @@ namespace HRLeaveManagement.Api.Controllers
 
         // PUT api/<LeaveTypesController>/5
         [HttpPut("{id}")]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(400)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -68,6 +70,7 @@ namespace HRLeaveManagement.Api.Controllers
 
         // DELETE api/<LeaveTypesController>/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(400)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

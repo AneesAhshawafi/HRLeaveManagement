@@ -4,6 +4,7 @@ using HRLeaveManagement.Application.Features.LeaveAllocation.Commands.UpdateLeav
 using HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetAllLeaveAllocations;
 using HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetLeaveLeaveAllocationDetails;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
@@ -12,6 +13,7 @@ namespace HRLeaveManagement.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class LeaveAllocationsController : ControllerBase
     {
         private readonly IMediator _mediator;
@@ -24,6 +26,11 @@ namespace HRLeaveManagement.Api.Controllers
         [HttpGet]
         public async Task<ActionResult<List<LeaveAllocationDto>>> Get(bool onlyMyAllocations = false)
         {
+            if (!User.IsInRole("Administrator"))
+            {
+                onlyMyAllocations = true;
+            }
+
             var leaveAllocations = await _mediator.Send(new GetLeaveAllocationsQuery
             {
                 OnlyMyAllocations = onlyMyAllocations
@@ -44,6 +51,7 @@ namespace HRLeaveManagement.Api.Controllers
 
         // POST api/<LeaveAllocationsController>
         [HttpPost]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(201)]
         [ProducesResponseType(400)]
         public async Task<ActionResult> Post(CreateLeaveAllocationCommand leaveAllocation)
@@ -54,6 +62,7 @@ namespace HRLeaveManagement.Api.Controllers
 
         // PUT api/<LeaveAllocationsController>/5
         [HttpPut("{id}")]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(400)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -66,6 +75,7 @@ namespace HRLeaveManagement.Api.Controllers
 
         // DELETE api/<LeaveAllocationsController>/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Administrator")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(400)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

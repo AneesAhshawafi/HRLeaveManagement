@@ -1,71 +1,68 @@
+using System.Net;
 using HRLeaveManagement.Api.Models;
 using HRLeaveManagement.Application.Exceptions;
-using System.Net;
 
-namespace HR.LeaveManagement.Api.Middleware
+namespace HRLeaveManagement.Api.Middleware;
+
+public sealed class ExceptionMiddleware(
+    RequestDelegate next,
+    ILogger<ExceptionMiddleware> logger,
+    IHostEnvironment env)
 {
-    public class ExceptionMiddleware
+    public async Task InvokeAsync(HttpContext httpContext)
     {
-        private readonly RequestDelegate _next;
-        public ExceptionMiddleware(RequestDelegate next)
+        try
         {
-            _next = next;
+            await next(httpContext);
         }
-
-        public async Task InvokeAsync(HttpContext httpContext)
+        catch (Exception ex)
         {
-            try
-            {
-                await _next(httpContext);
-            }
-            catch (Exception ex)
-            {
-                await HandleExceptionAsync(httpContext, ex);
-            }
+            await HandleExceptionAsync(httpContext, ex);
         }
+    }
 
-        private async Task HandleExceptionAsync(HttpContext httpContext, Exception ex)
+    private async Task HandleExceptionAsync(HttpContext context, Exception ex)
+    {
+        var (statusCode, problem) = ex switch
         {
-            HttpStatusCode statusCode = HttpStatusCode.InternalServerError;
-            CustomProblemDetails problem = new();
-
-            switch (ex)
+            BadRequestException badReq => (HttpStatusCode.BadRequest, new CustomProblemDetails
             {
-                case BadRequestException badRequestException:
-                    statusCode = HttpStatusCode.BadRequest;
-                    problem = new CustomProblemDetails
-                    {
-                        Title = badRequestException.Message,
-                        Status = (int)statusCode,
-                        Detail = badRequestException.InnerException?.Message,
-                        Type = nameof(BadRequestException),
-                        Errors = badRequestException.ValidationErrors
-                    };
-                    break;
-                case NotFoundException NotFound:
-                    statusCode = HttpStatusCode.NotFound;
-                    problem = new CustomProblemDetails
-                    {
-                        Title = NotFound.Message,
-                        Status = (int)statusCode,
-                        Type = nameof(NotFoundException),
-                        Detail = NotFound.InnerException?.Message,
-                    };
-                    break;
-                default:
-                    problem = new CustomProblemDetails
-                    {
-                        Title = ex.Message,
-                        Status = (int)statusCode,
-                        Type = nameof(HttpStatusCode.InternalServerError),
-                        Detail = ex.StackTrace,
-                    };
-                    break;
-            }
+                Title = badReq.Message,
+                Status = StatusCodes.Status400BadRequest,
+                Type = nameof(BadRequestException),
+                Errors = badReq.ValidationErrors ?? new Dictionary<string, string[]>()
+            }),
+            NotFoundException notFound => (HttpStatusCode.NotFound, new CustomProblemDetails
+            {
+                Title = notFound.Message,
+                Status = StatusCodes.Status404NotFound,
+                Type = nameof(NotFoundException)
+            }),
+            ForbiddenAccessException forbidden => (HttpStatusCode.Forbidden, new CustomProblemDetails
+            {
+                Title = forbidden.Message,
+                Status = StatusCodes.Status403Forbidden,
+                Type = nameof(ForbiddenAccessException)
+            }),
+            _ => LogAndBuildInternalError(ex)
+        };
 
-            httpContext.Response.StatusCode = (int)statusCode;
-            await httpContext.Response.WriteAsJsonAsync(problem);
+        context.Response.StatusCode = (int)statusCode;
+        context.Response.ContentType = "application/problem+json";
+        await context.Response.WriteAsJsonAsync(problem);
+    }
 
-        }
+    private (HttpStatusCode, CustomProblemDetails) LogAndBuildInternalError(Exception ex)
+    {
+        logger.LogError(ex, "Unhandled exception occurred while processing {Method} {Path}",
+            ex.TargetSite?.Name, ex.Message);
+
+        return (HttpStatusCode.InternalServerError, new CustomProblemDetails
+        {
+            Title = env.IsDevelopment() ? ex.Message : "An unexpected server error occurred.",
+            Status = StatusCodes.Status500InternalServerError,
+            Type = nameof(HttpStatusCode.InternalServerError),
+            Detail = env.IsDevelopment() ? ex.StackTrace : null
+        });
     }
 }

@@ -1,7 +1,7 @@
-﻿using AutoMapper;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
-using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveypes;
+using HRLeaveManagement.Application.Contracts.Persistence;
+using HRLeaveManagement.Application.Features.LeaveType.Queries.GetAllLeaveTypes;
+using HRLeaveManagement.Application.MappingProfiles;
 using MediatR;
 using System;
 using System.Collections.Generic;
@@ -13,12 +13,10 @@ namespace HRLeaveManagement.Application.Features.LeaveType.Queries.GetLeaveTypeD
 {
     public class GetLeaveTypeDetailsQueryHandler : IRequestHandler<GetLeaveTypeDetailsQuery, LeaveTypeDetailsDto>
     {
-        private readonly IMapper _mapper;
         private readonly ILeaveTypeRepository _leaveTypeRepository;
         private readonly IAppLogger<GetLeaveTypeDetailsQueryHandler> _logger;
-        public GetLeaveTypeDetailsQueryHandler(IMapper mapper, ILeaveTypeRepository leaveTypeRepository,IAppLogger<GetLeaveTypeDetailsQueryHandler> logger)
+        public GetLeaveTypeDetailsQueryHandler(ILeaveTypeRepository leaveTypeRepository, IAppLogger<GetLeaveTypeDetailsQueryHandler> logger)
         {
-            this._mapper = mapper;
             this._leaveTypeRepository = leaveTypeRepository;
             this._logger = logger;
         }
@@ -27,9 +25,11 @@ namespace HRLeaveManagement.Application.Features.LeaveType.Queries.GetLeaveTypeD
         {
             //Queryable the database
             var leaveType =  await _leaveTypeRepository.GetByIdAsync(request.id);
+            if (leaveType is null)
+                return null!;
 
             //Convert the data objects to DTO objects
-            var data = _mapper.Map<LeaveTypeDetailsDto>(leaveType);
+            var data = leaveType.ToDetailsDto();
 
             //logging the information that the leave types were retrieved successfully
             _logger.LogInformation("Leave type retrieved successfully.");

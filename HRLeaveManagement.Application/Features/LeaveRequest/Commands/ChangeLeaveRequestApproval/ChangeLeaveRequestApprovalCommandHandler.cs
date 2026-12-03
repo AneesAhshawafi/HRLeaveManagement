@@ -1,37 +1,36 @@
-﻿using AutoMapper;
 using HRLeaveManagement.Application.Contracts.Email;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
 using HRLeaveManagement.Application.Models;
 using HRLeaveManagement.Application.Models.Email;
 using MediatR;
 
-namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval;
+namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval;
 
 public class ChangeLeaveRequestApprovalCommandHandler : IRequestHandler<ChangeLeaveRequestApprovalCommand, Unit>
 {
-    private readonly IMapper _mapper;
     private readonly IEmailSender _emailSender;
     private readonly ILeaveRequestRepository _leaveRequestRepository;
     private readonly ILeaveTypeRepository _leaveTypeRepository;
     private readonly IAppLogger<ChangeLeaveRequestApprovalCommandHandler> _logger;
     private readonly ILeaveAllocationRepository _leaveAllocationRepository;
+    private readonly IUnitOfWork _unitOfWork;
 
     public ChangeLeaveRequestApprovalCommandHandler(
          ILeaveRequestRepository leaveRequestRepository, 
          ILeaveTypeRepository leaveTypeRepository,
          ILeaveAllocationRepository leaveAllocationRepository,
          IAppLogger<ChangeLeaveRequestApprovalCommandHandler> logger,
-         IMapper mapper, 
-         IEmailSender emailSender)
+         IEmailSender emailSender,
+         IUnitOfWork unitOfWork)
     {
         _leaveRequestRepository = leaveRequestRepository;
         _leaveTypeRepository = leaveTypeRepository;
         this._leaveAllocationRepository = leaveAllocationRepository;
         _logger = logger;
-        _mapper = mapper;
         this._emailSender = emailSender;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<Unit> Handle(ChangeLeaveRequestApprovalCommand request, CancellationToken cancellationToken)
@@ -56,6 +55,8 @@ public class ChangeLeaveRequestApprovalCommandHandler : IRequestHandler<ChangeLe
 
             await _leaveAllocationRepository.UpdateAsync(allocation);
         }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         // send confirmation email
         try

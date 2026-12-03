@@ -1,6 +1,6 @@
-﻿using MediatR;
+using MediatR;
 
-namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval
+namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.ChangeLeaveRequestApproval
 {
     public class ChangeLeaveRequestApprovalCommand : IRequest<Unit>
     {

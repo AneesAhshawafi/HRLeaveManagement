@@ -1,14 +1,14 @@
-﻿using FluentValidation;
-using HR.LeaveManagement.Application.Features.LeaveRequest.Shared;
-using HR.LeaveManagement.Application.Features.LeaveRequests.Requests.Commands;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using FluentValidation;
+using HRLeaveManagement.Application.Features.LeaveRequest.Shared;
+using HRLeaveManagement.Application.Features.LeaveRequests.Requests.Commands;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace HR.LeaveManagement.Application.DTOs.LeaveRequest.Validators
+namespace HRLeaveManagement.Application.DTOs.LeaveRequest.Validators
 {
     public class CreateLeaveRequestCommandValidator : AbstractValidator<CreateLeaveRequestCommand>
     {

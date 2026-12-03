@@ -1,11 +1,12 @@
-using AutoMapper;
-using HR.LeaveManagement.Application.Features.LeaveRequests.Handlers.Commands;
-using HR.LeaveManagement.Application.Features.LeaveRequests.Requests.Commands;
+using HRLeaveManagement.Application.Behaviors;
+using HRLeaveManagement.Application.DTOs.LeaveRequest.Validators;
+using HRLeaveManagement.Application.Features.LeaveRequests.Handlers.Commands;
+using HRLeaveManagement.Application.Features.LeaveRequests.Requests.Commands;
 using HRLeaveManagement.Application.Contracts.Email;
+using HRLeaveManagement.Application.Contracts.Identity;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
-using HRLeaveManagement.Application.MappingProfiles;
 using HRLeaveManagement.Application.Models.Email;
 using HRLeaveManagement.Application.UnitTests.Mocks;
 using MediatR;
@@ -21,25 +22,26 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
 {
     public class CreateLeaveRequestCommandHandlerTest
     {
-        private readonly IMapper _mapper;
         private readonly Mock<ILeaveRequestRepository> _mockLeaveRequestRepo;
         private readonly Mock<ILeaveTypeRepository> _mockLeaveTypeRepo;
+        private readonly Mock<ILeaveAllocationRepository> _mockLeaveAllocationRepo;
         private readonly Mock<IEmailSender> _mockEmailSender;
         private readonly Mock<IAppLogger<CreateLeaveRequestCommandHandler>> _mockLogger;
+        private readonly Mock<IUserService> _mockUserService;
+        private readonly Mock<IUnitOfWork> _mockUnitOfWork;
 
         public CreateLeaveRequestCommandHandlerTest()
         {
             this._mockLeaveRequestRepo = MockLeaveRequestRepository.GetMockLeaveRequestRepository();
             this._mockLeaveTypeRepo = MockLeaveTypeRepository.GetLeaveTypeMockLeaveTypeRepository();
+            this._mockLeaveAllocationRepo = MockLeaveAllocationRepository.GetMockLeaveAllocationRepository();
+            this._mockLeaveAllocationRepo.Setup(r => r.GetUserAllocation("user-1", 1, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new HRLeaveManagement.Domain.LeaveAllocation { Id = 1, NumberOfDays = 10, LeaveTypeId = 1, EmployeeId = "user-1" });
             this._mockEmailSender = new Mock<IEmailSender>();
             this._mockLogger = new Mock<IAppLogger<CreateLeaveRequestCommandHandler>>();
-
-            var mapperConfig = new MapperConfiguration(c =>
-            {
-                c.AddProfile<LeaveRequestProfiles>();
-                c.AddProfile<LeaveTypeProfile>();
-            });
-            this._mapper = mapperConfig.CreateMapper();
+            this._mockUserService = new Mock<IUserService>();
+            this._mockUserService.Setup(x => x.UserId).Returns("user-1");
+            this._mockUnitOfWork = new Mock<IUnitOfWork>();
         }
 
         [Fact]
@@ -47,10 +49,12 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
         {
             var handler = new CreateLeaveRequestCommandHandler(
                 _mockEmailSender.Object,
-                _mapper,
                 _mockLogger.Object,
                 _mockLeaveTypeRepo.Object,
-                _mockLeaveRequestRepo.Object);
+                _mockLeaveRequestRepo.Object,
+                _mockLeaveAllocationRepo.Object,
+                _mockUserService.Object,
+                _mockUnitOfWork.Object);
 
             var command = new CreateLeaveRequestCommand
             {
@@ -66,6 +70,7 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
             var leaveRequests = await _mockLeaveRequestRepo.Object.GetAllAsync();
             leaveRequests.Count.ShouldBe(3);
             _mockEmailSender.Verify(e => e.SendEmailAsync(It.IsAny<EmailMessage>()), Times.Once);
+            _mockUnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -73,10 +78,12 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
         {
             var handler = new CreateLeaveRequestCommandHandler(
                 _mockEmailSender.Object,
-                _mapper,
                 _mockLogger.Object,
                 _mockLeaveTypeRepo.Object,
-                _mockLeaveRequestRepo.Object);
+                _mockLeaveRequestRepo.Object,
+                _mockLeaveAllocationRepo.Object,
+                _mockUserService.Object,
+                _mockUnitOfWork.Object);
 
             var command = new CreateLeaveRequestCommand
             {
@@ -86,8 +93,11 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
                 RequestComments = "Invalid Dates"
             };
 
+            var behavior = new ValidationBehavior<CreateLeaveRequestCommand, Unit>(
+                [new CreateLeaveRequestCommandValidator(_mockLeaveTypeRepo.Object)]);
+
             await Should.ThrowAsync<BadRequestException>(async () =>
-                await handler.Handle(command, CancellationToken.None));
+                await behavior.Handle(command, () => handler.Handle(command, CancellationToken.None), CancellationToken.None));
 
             var leaveRequests = await _mockLeaveRequestRepo.Object.GetAllAsync();
             leaveRequests.Count.ShouldBe(2);
@@ -98,10 +108,12 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
         {
             var handler = new CreateLeaveRequestCommandHandler(
                 _mockEmailSender.Object,
-                _mapper,
                 _mockLogger.Object,
                 _mockLeaveTypeRepo.Object,
-                _mockLeaveRequestRepo.Object);
+                _mockLeaveRequestRepo.Object,
+                _mockLeaveAllocationRepo.Object,
+                _mockUserService.Object,
+                _mockUnitOfWork.Object);
 
             var command = new CreateLeaveRequestCommand
             {
@@ -111,8 +123,11 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
                 RequestComments = "Invalid LeaveType"
             };
 
+            var behavior = new ValidationBehavior<CreateLeaveRequestCommand, Unit>(
+                [new CreateLeaveRequestCommandValidator(_mockLeaveTypeRepo.Object)]);
+
             await Should.ThrowAsync<BadRequestException>(async () =>
-                await handler.Handle(command, CancellationToken.None));
+                await behavior.Handle(command, () => handler.Handle(command, CancellationToken.None), CancellationToken.None));
 
             var leaveRequests = await _mockLeaveRequestRepo.Object.GetAllAsync();
             leaveRequests.Count.ShouldBe(2);
@@ -126,10 +141,12 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveRequestsTest.Com
 
             var handler = new CreateLeaveRequestCommandHandler(
                 _mockEmailSender.Object,
-                _mapper,
                 _mockLogger.Object,
                 _mockLeaveTypeRepo.Object,
-                _mockLeaveRequestRepo.Object);
+                _mockLeaveRequestRepo.Object,
+                _mockLeaveAllocationRepo.Object,
+                _mockUserService.Object,
+                _mockUnitOfWork.Object);
 
             var command = new CreateLeaveRequestCommand
             {

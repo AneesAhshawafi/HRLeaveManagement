@@ -1,5 +1,5 @@
-using ClassLibrary1HRLeaveManagement.Domain;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Domain;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using Moq;
 using System;
 using System.Collections.Generic;
@@ -45,12 +45,12 @@ namespace HRLeaveManagement.Application.UnitTests.Mocks
 
             var mockRepo = new Mock<ILeaveRequestRepository>();
 
-            mockRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(leaveRequests);
-            mockRepo.Setup(r => r.GetLeaveRequestsWithDetails()).ReturnsAsync(leaveRequests);
-            mockRepo.Setup(r => r.GetByIdAsync(It.IsAny<int>()))
-                .ReturnsAsync((int id) => leaveRequests.FirstOrDefault(x => x.Id == id)!);
-            mockRepo.Setup(r => r.GetLeaveRequestWithDetails(It.IsAny<int>()))
-                .ReturnsAsync((int id) => leaveRequests.FirstOrDefault(x => x.Id == id)!);
+            mockRepo.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(leaveRequests);
+            mockRepo.Setup(r => r.GetLeaveRequestsWithDetails(It.IsAny<CancellationToken>())).ReturnsAsync(leaveRequests);
+            mockRepo.Setup(r => r.GetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int id, CancellationToken _) => leaveRequests.FirstOrDefault(x => x.Id == id)!);
+            mockRepo.Setup(r => r.GetLeaveRequestWithDetails(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int id, CancellationToken _) => leaveRequests.FirstOrDefault(x => x.Id == id)!);
             mockRepo.Setup(r => r.CreateAsync(It.IsAny<LeaveRequest>()))
                 .Returns((LeaveRequest leaveRequest) =>
                 {

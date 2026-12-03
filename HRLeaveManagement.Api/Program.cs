@@ -1,8 +1,8 @@
-using HR.LeaveManagement.Api.Middleware;
+using HRLeaveManagement.Api.Middleware;
 using HRLeaveManagement.Application;
 using HRLeaveManagement.Identity;
 using HRLeaveManagement.Infrastructure;
-using HRLeaveManagement.Presistence;
+using HRLeaveManagement.Persistence;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,18 +16,15 @@ builder.Services.AddIdentityServices(configuration);
 
 
 builder.Services.AddControllers();
-//Allowing cross origin requests from any origin, any header and any method.
-//This is useful for development and testing purposes,
-//but should be restricted in production environments for security reasons.
+var allowedOrigins = configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(
     options =>
     {
-        options.AddPolicy("all", builder =>
-        builder.AllowAnyOrigin()
-        .AllowAnyHeader()
-        .AllowAnyMethod());
-    }
-    );
+        options.AddPolicy("all", policy =>
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod());
+    });
 
 builder.Services.AddHttpContextAccessor();
 // Register Serilog

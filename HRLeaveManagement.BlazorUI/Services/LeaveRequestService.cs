@@ -1,5 +1,5 @@
-﻿using AutoMapper;
 using HRLeaveManagement.BlazorUI.Contracts;
+using HRLeaveManagement.BlazorUI.MappingProfiles;
 using HRLeaveManagement.BlazorUI.Models.LeaveAllocations;
 using HRLeaveManagement.BlazorUI.Models.LeaveRequests;
 using HRLeaveManagement.BlazorUI.Models.LeaveTypes;
@@ -10,10 +10,8 @@ namespace HRLeaveManagement.BlazorUI.Services
 {
     public class LeaveRequestService : BaseHttpService, ILeaveRequestService
     {
-        private readonly IMapper _mapper;
-        public LeaveRequestService(IClient client, ILocalStorageService localStorageService, IMapper mapper) : base(client, localStorageService)
+        public LeaveRequestService(IClient client, ILocalStorageService localStorageService) : base(client, localStorageService)
         {
-            _mapper = mapper;
         }
 
         public async Task ApproveLeaveRequest(int id, bool approvalStatus)
@@ -56,7 +54,7 @@ namespace HRLeaveManagement.BlazorUI.Services
         {
             try
             {
-                var createLeaveRequestCommand = _mapper.Map<CreateLeaveRequestCommand>(leaveRequest);
+                var createLeaveRequestCommand = leaveRequest.ToCreateCommand();
                 await AddBearerToken();
                 await _client.LeaveRequestsPOSTAsync(createLeaveRequestCommand);
                 return new Response<Guid>() { Success = true, Message = "Creation Successful" };
@@ -76,7 +74,7 @@ namespace HRLeaveManagement.BlazorUI.Services
                 ApprovedRequests = leaveRequests.Count(q => q.Approved == true),
                 PendingRequests = leaveRequests.Count(q => q.Approved == null),
                 RejectedRequests = leaveRequests.Count(q => q.Approved == false),
-                LeaveRequests = _mapper.Map<List<LeaveRequestVM>>(leaveRequests)
+                LeaveRequests = leaveRequests.ToVmList()
             };
             return model;
         }
@@ -84,7 +82,7 @@ namespace HRLeaveManagement.BlazorUI.Services
         public async Task<LeaveRequestVM> GetLeaveRequest(int id)
         {
            var leaveRequest = await _client.LeaveRequestsGETAsync(id);
-            var leaveRequestVM = _mapper.Map<LeaveRequestVM>(leaveRequest);
+            var leaveRequestVM = leaveRequest.ToVm();
             return leaveRequestVM;
         }
 
@@ -100,8 +98,8 @@ namespace HRLeaveManagement.BlazorUI.Services
             var leaveAllocations = await _client.LeaveAllocationsAllAsync(onlyMyAllocations: true);
             var model = new EmployeeLeaveRequestViewVM
             {
-                LeaveRequests = _mapper.Map<List<LeaveRequestVM>>(leaveRequests),
-                LeaveAllocations = _mapper.Map<List<LeaveAllocationVM>>(leaveAllocations)
+                LeaveRequests = leaveRequests.ToVmList(),
+                LeaveAllocations = leaveAllocations.ToVmList()
 
             };
             return model;

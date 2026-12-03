@@ -1,9 +1,8 @@
-using AutoMapper;
+using HRLeaveManagement.Application.Behaviors;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
 using HRLeaveManagement.Application.Features.LeaveType.Commands.UpdateLeaveType;
-using HRLeaveManagement.Application.MappingProfiles;
 using HRLeaveManagement.Application.UnitTests.Mocks;
 using MediatR;
 using Moq;
@@ -18,25 +17,21 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveTypesTest.Comman
 {
     public class UpdateLeaveTypeCommandHandlerTest
     {
-        private readonly IMapper _mapper;
         private readonly Mock<ILeaveTypeRepository> _mockLeaveTypeRepo;
         private readonly Mock<IAppLogger<UpdateLeaveTypeCommandHandler>> _mockLogger;
+        private readonly Mock<IUnitOfWork> _mockUnitOfWork;
 
         public UpdateLeaveTypeCommandHandlerTest()
         {
             this._mockLeaveTypeRepo = MockLeaveTypeRepository.GetLeaveTypeMockLeaveTypeRepository();
-            var mapperConfig = new MapperConfiguration(c =>
-            {
-                c.AddProfile<LeaveTypeProfile>();
-            });
-            this._mapper = mapperConfig.CreateMapper();
             this._mockLogger = new Mock<IAppLogger<UpdateLeaveTypeCommandHandler>>();
+            this._mockUnitOfWork = new Mock<IUnitOfWork>();
         }
 
         [Fact]
         public async Task Handle_ValidCommand_UpdatesLeaveTypeAndReturnsUnit()
         {
-            var handler = new UpdateLeaveTypeCommandHandler(_mapper, _mockLeaveTypeRepo.Object, _mockLogger.Object);
+            var handler = new UpdateLeaveTypeCommandHandler(_mockLeaveTypeRepo.Object, _mockLogger.Object, _mockUnitOfWork.Object);
             var command = new UpdateLeaveTypeCommand
             {
                 Id = 1,
@@ -50,12 +45,13 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveTypesTest.Comman
             var updated = await _mockLeaveTypeRepo.Object.GetByIdAsync(1);
             updated.Name.ShouldBe("Updated Vacation");
             updated.DefaultDays.ShouldBe(20);
+            _mockUnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
         public async Task Handle_LeaveTypeNotFound_ThrowsNotFoundException()
         {
-            var handler = new UpdateLeaveTypeCommandHandler(_mapper, _mockLeaveTypeRepo.Object, _mockLogger.Object);
+            var handler = new UpdateLeaveTypeCommandHandler(_mockLeaveTypeRepo.Object, _mockLogger.Object, _mockUnitOfWork.Object);
             var command = new UpdateLeaveTypeCommand
             {
                 Id = 99,
@@ -68,10 +64,10 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveTypesTest.Comman
         }
 
         [Fact]
-        public async Task Handle_InvalidIdOrNonExistingLeaveType_ThrowsCustomValidationException()
+        public async Task Handle_InvalidIdOrNonExistingLeaveType_ThrowsBadRequestException()
         {
-            _mockLeaveTypeRepo.Setup(r => r.IsLeaveTypeExist(1)).ReturnsAsync(false);
-            var handler = new UpdateLeaveTypeCommandHandler(_mapper, _mockLeaveTypeRepo.Object, _mockLogger.Object);
+            _mockLeaveTypeRepo.Setup(r => r.IsLeaveTypeExist(1, It.IsAny<CancellationToken>())).ReturnsAsync(false);
+            var handler = new UpdateLeaveTypeCommandHandler(_mockLeaveTypeRepo.Object, _mockLogger.Object, _mockUnitOfWork.Object);
             var command = new UpdateLeaveTypeCommand
             {
                 Id = 1,
@@ -79,14 +75,17 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveTypesTest.Comman
                 DefaultDays = 20
             };
 
-            await Should.ThrowAsync<CustomValidationException>(async () =>
-                await handler.Handle(command, CancellationToken.None));
+            var behavior = new ValidationBehavior<UpdateLeaveTypeCommand, Unit>(
+                [new UpdateLeaveTypeCommandValidator(_mockLeaveTypeRepo.Object)]);
+
+            await Should.ThrowAsync<BadRequestException>(async () =>
+                await behavior.Handle(command, () => handler.Handle(command, CancellationToken.None), CancellationToken.None));
         }
 
         [Fact]
-        public async Task Handle_InvalidName_ThrowsCustomValidationException()
+        public async Task Handle_InvalidName_ThrowsBadRequestException()
         {
-            var handler = new UpdateLeaveTypeCommandHandler(_mapper, _mockLeaveTypeRepo.Object, _mockLogger.Object);
+            var handler = new UpdateLeaveTypeCommandHandler(_mockLeaveTypeRepo.Object, _mockLogger.Object, _mockUnitOfWork.Object);
             var command = new UpdateLeaveTypeCommand
             {
                 Id = 1,
@@ -94,14 +93,17 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveTypesTest.Comman
                 DefaultDays = 20
             };
 
-            await Should.ThrowAsync<CustomValidationException>(async () =>
-                await handler.Handle(command, CancellationToken.None));
+            var behavior = new ValidationBehavior<UpdateLeaveTypeCommand, Unit>(
+                [new UpdateLeaveTypeCommandValidator(_mockLeaveTypeRepo.Object)]);
+
+            await Should.ThrowAsync<BadRequestException>(async () =>
+                await behavior.Handle(command, () => handler.Handle(command, CancellationToken.None), CancellationToken.None));
         }
 
         [Fact]
-        public async Task Handle_DefaultDaysOutOfRange_ThrowsCustomValidationException()
+        public async Task Handle_DefaultDaysOutOfRange_ThrowsBadRequestException()
         {
-            var handler = new UpdateLeaveTypeCommandHandler(_mapper, _mockLeaveTypeRepo.Object, _mockLogger.Object);
+            var handler = new UpdateLeaveTypeCommandHandler(_mockLeaveTypeRepo.Object, _mockLogger.Object, _mockUnitOfWork.Object);
             var command = new UpdateLeaveTypeCommand
             {
                 Id = 1,
@@ -109,14 +111,17 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveTypesTest.Comman
                 DefaultDays = 100
             };
 
-            await Should.ThrowAsync<CustomValidationException>(async () =>
-                await handler.Handle(command, CancellationToken.None));
+            var behavior = new ValidationBehavior<UpdateLeaveTypeCommand, Unit>(
+                [new UpdateLeaveTypeCommandValidator(_mockLeaveTypeRepo.Object)]);
+
+            await Should.ThrowAsync<BadRequestException>(async () =>
+                await behavior.Handle(command, () => handler.Handle(command, CancellationToken.None), CancellationToken.None));
         }
 
         [Fact]
-        public async Task Handle_DuplicateLeaveTypeName_ThrowsCustomValidationException()
+        public async Task Handle_DuplicateLeaveTypeName_ThrowsBadRequestException()
         {
-            var handler = new UpdateLeaveTypeCommandHandler(_mapper, _mockLeaveTypeRepo.Object, _mockLogger.Object);
+            var handler = new UpdateLeaveTypeCommandHandler(_mockLeaveTypeRepo.Object, _mockLogger.Object, _mockUnitOfWork.Object);
             var command = new UpdateLeaveTypeCommand
             {
                 Id = 1,
@@ -124,8 +129,11 @@ namespace HRLeaveManagement.Application.UnitTests.Features.LeaveTypesTest.Comman
                 DefaultDays = 20
             };
 
-            await Should.ThrowAsync<CustomValidationException>(async () =>
-                await handler.Handle(command, CancellationToken.None));
+            var behavior = new ValidationBehavior<UpdateLeaveTypeCommand, Unit>(
+                [new UpdateLeaveTypeCommandValidator(_mockLeaveTypeRepo.Object)]);
+
+            await Should.ThrowAsync<BadRequestException>(async () =>
+                await behavior.Handle(command, () => handler.Handle(command, CancellationToken.None), CancellationToken.None));
         }
     }
 }

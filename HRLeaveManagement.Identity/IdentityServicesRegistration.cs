@@ -1,4 +1,3 @@
-﻿using AutoMapper;
 using HRLeaveManagement.Application.Contracts.Identity;
 using HRLeaveManagement.Application.Models.Identity;
 using HRLeaveManagement.Identity.DbContext;
@@ -36,8 +35,6 @@ namespace HRLeaveManagement.Identity
             services.AddDbContext<HrIdentityDbContext>(
                 options => options.UseSqlServer(configuration.GetConnectionString("HRDatabaseConnectionString"))
                 );
-
-            services.AddAutoMapper(Assembly.GetExecutingAssembly());
 
             services.AddIdentity<ApplicationUser, IdentityRole>()
                 .AddEntityFrameworkStores<HrIdentityDbContext>()

@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace HR.LeaveManagement.Application.DTOs.LeaveRequest
+namespace HRLeaveManagement.Application.DTOs.LeaveRequest
 {
     public abstract class BaseLeaveRequest
     {

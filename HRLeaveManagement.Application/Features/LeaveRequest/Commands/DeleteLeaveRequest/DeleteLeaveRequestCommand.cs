@@ -1,9 +1,9 @@
-﻿using MediatR;
+using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace HR.LeaveManagement.Application.Features.LeaveRequest.Commands.DeleteLeaveRequest
+namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.DeleteLeaveRequest
 {
     public class DeleteLeaveRequestCommand : IRequest
     {

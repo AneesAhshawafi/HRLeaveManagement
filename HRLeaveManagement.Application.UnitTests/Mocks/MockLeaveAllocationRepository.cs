@@ -1,5 +1,5 @@
-using ClassLibrary1HRLeaveManagement.Domain;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Domain;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using Moq;
 using System;
 using System.Collections.Generic;
@@ -35,14 +35,14 @@ namespace HRLeaveManagement.Application.UnitTests.Mocks
 
             var mockRepo = new Mock<ILeaveAllocationRepository>();
 
-            mockRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(leaveAllocations);
-            mockRepo.Setup(r => r.GetLeaveAllocationsWithDetails()).ReturnsAsync(leaveAllocations);
-            mockRepo.Setup(r => r.GetByIdAsync(It.IsAny<int>()))
-                .ReturnsAsync((int id) => leaveAllocations.FirstOrDefault(x => x.Id == id)!);
-            mockRepo.Setup(r => r.GetLeaveAllocationWithDetails(It.IsAny<int>()))
-                .ReturnsAsync((int id) => leaveAllocations.FirstOrDefault(x => x.Id == id)!);
-            mockRepo.Setup(r => r.IsLeaveAllocationExist(It.IsAny<int>()))
-                .ReturnsAsync((int id) => leaveAllocations.Any(x => x.Id == id));
+            mockRepo.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(leaveAllocations);
+            mockRepo.Setup(r => r.GetLeaveAllocationsWithDetails(It.IsAny<CancellationToken>())).ReturnsAsync(leaveAllocations);
+            mockRepo.Setup(r => r.GetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int id, CancellationToken _) => leaveAllocations.FirstOrDefault(x => x.Id == id)!);
+            mockRepo.Setup(r => r.GetLeaveAllocationWithDetails(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int id, CancellationToken _) => leaveAllocations.FirstOrDefault(x => x.Id == id)!);
+            mockRepo.Setup(r => r.IsLeaveAllocationExist(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int id, CancellationToken _) => leaveAllocations.Any(x => x.Id == id));
             mockRepo.Setup(r => r.CreateAsync(It.IsAny<LeaveAllocation>()))
                 .Returns((LeaveAllocation allocation) =>
                 {
@@ -51,6 +51,19 @@ namespace HRLeaveManagement.Application.UnitTests.Mocks
                         allocation.Id = leaveAllocations.Any() ? leaveAllocations.Max(x => x.Id) + 1 : 1;
                     }
                     leaveAllocations.Add(allocation);
+                    return Task.CompletedTask;
+                });
+            mockRepo.Setup(r => r.AddAllocations(It.IsAny<List<LeaveAllocation>>()))
+                .Returns((List<LeaveAllocation> allocations) =>
+                {
+                    foreach (var allocation in allocations)
+                    {
+                        if (allocation.Id == 0)
+                        {
+                            allocation.Id = leaveAllocations.Any() ? leaveAllocations.Max(x => x.Id) + 1 : 1;
+                        }
+                        leaveAllocations.Add(allocation);
+                    }
                     return Task.CompletedTask;
                 });
             mockRepo.Setup(r => r.UpdateAsync(It.IsAny<LeaveAllocation>()))

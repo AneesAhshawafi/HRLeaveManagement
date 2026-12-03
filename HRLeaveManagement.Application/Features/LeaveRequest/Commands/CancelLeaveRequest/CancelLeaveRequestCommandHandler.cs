@@ -1,6 +1,7 @@
-﻿using HRLeaveManagement.Application.Contracts.Email;
+using HRLeaveManagement.Application.Contracts.Email;
+using HRLeaveManagement.Application.Contracts.Identity;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
 using HRLeaveManagement.Application.Exceptions;
 using HRLeaveManagement.Application.Models;
 using HRLeaveManagement.Application.Models.Email;
@@ -19,13 +20,17 @@ namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.CancelLea
         private readonly IEmailSender _emailSender;
         private readonly ILeaveRequestRepository _leaveRequestRepository;
         private readonly ILeaveAllocationRepository _leaveAllocationRepository;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IUserService _userService;
 
-        public CancelLeaveRequestCommandHandler(IAppLogger<CancelLeaveRequestCommandHandler> logger, IEmailSender emailSender, ILeaveRequestRepository leaveRequestRepository, ILeaveAllocationRepository leaveAllocationRepository)
+        public CancelLeaveRequestCommandHandler(IAppLogger<CancelLeaveRequestCommandHandler> logger, IEmailSender emailSender, ILeaveRequestRepository leaveRequestRepository, ILeaveAllocationRepository leaveAllocationRepository, IUnitOfWork unitOfWork, IUserService userService)
         {
             _logger = logger;
             _emailSender = emailSender;
             _leaveRequestRepository = leaveRequestRepository;
             _leaveAllocationRepository = leaveAllocationRepository;
+            _unitOfWork = unitOfWork;
+            _userService = userService;
         }
 
         public async Task<Unit> Handle(CancelLeaveRequestCommand request, CancellationToken cancellationToken)
@@ -36,6 +41,10 @@ namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.CancelLea
             {
                 _logger.LogInformation($"Leave request with id {request.Id} not found.");
                 throw new NotFoundException($"Leave request with id {request.Id} not found.");
+            }
+            if (!_userService.IsAdministrator && leaveRequest.RequestingEmployeeId != _userService.UserId)
+            {
+                throw new ForbiddenAccessException();
             }
             leaveRequest.Cancelled = true;
 
@@ -50,6 +59,7 @@ namespace HRLeaveManagement.Application.Features.LeaveRequest.Commands.CancelLea
                 allocation.NumberOfDays += daysRequested;
                 await _leaveAllocationRepository.UpdateAsync(allocation);
             }
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             try
             {
                 // send confirmation email

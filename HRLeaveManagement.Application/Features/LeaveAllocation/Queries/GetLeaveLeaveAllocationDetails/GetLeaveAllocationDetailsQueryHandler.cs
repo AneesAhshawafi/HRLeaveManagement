@@ -1,6 +1,6 @@
-﻿using AutoMapper;
 using HRLeaveManagement.Application.Contracts.Logging;
-using HRLeaveManagement.Application.Contracts.Presistence;
+using HRLeaveManagement.Application.Contracts.Persistence;
+using HRLeaveManagement.Application.MappingProfiles;
 using MediatR;
 using System;
 using System.Collections.Generic;
@@ -12,13 +12,11 @@ namespace HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetLeav
 {
     public class GetLeaveAllocationDetailsQueryHandler : IRequestHandler<GetLeaveAllocationDetailsQuery, LeaveAllocationDetailsDto>
     {
-        private readonly IMapper _mapper;
         private readonly ILeaveAllocationRepository _leaveAllocationRepository;
         private readonly IAppLogger<GetLeaveAllocationDetailsQueryHandler> _logger;
 
-        public GetLeaveAllocationDetailsQueryHandler(IMapper mapper, ILeaveAllocationRepository leaveAllocationRepository, IAppLogger<GetLeaveAllocationDetailsQueryHandler> logger)
+        public GetLeaveAllocationDetailsQueryHandler(ILeaveAllocationRepository leaveAllocationRepository, IAppLogger<GetLeaveAllocationDetailsQueryHandler> logger)
         {
-            _mapper = mapper;
             _leaveAllocationRepository = leaveAllocationRepository;
             _logger = logger;
         }
@@ -27,9 +25,11 @@ namespace HRLeaveManagement.Application.Features.LeaveAllocation.Queries.GetLeav
         {
             //Get the leave allocation details from the database using the repository
             var leaveAllocationDetails = await _leaveAllocationRepository.GetLeaveAllocationWithDetails(request.Id);
+            if (leaveAllocationDetails is null)
+                return null!;
 
             //convert the data objects to DTO objects
-            var leaveAllocationDetailsDto = _mapper.Map<LeaveAllocationDetailsDto>(leaveAllocationDetails);
+            var leaveAllocationDetailsDto = leaveAllocationDetails.ToDetailsDto();
 
             //logging the information that the leave allocation details were retrieved successfully
             _logger.LogInformation($"LeaveAllocation details for Id {request.Id} were retrieved successfully");
